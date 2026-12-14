@@ -1,0 +1,61 @@
+เขียดโค้ดภาษาซีให้ได้ผลลัพดังนี้
+โดยใช้บอร์ดArduino uno โดยอัลตร้าโซนิคตรวจจับระยะทางจากท้ายรถไปสิ่งกีดขวางโดยมีข้อความบนLCD เขียนบนหน้าจอว่า ระยะทางระหว่างรถกับสิ่งกีดขวางเหลือ :...... (ภาษาอังกฤต) รวมถึงการให้มีเสียงออกด้วยเมื่อถึงระยะอันตรายที่มีอกาศโดนรถชน โดยให้ตัวลำโพงอยู่ที่digital pin 8
+
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+#define TRIG_PIN 9
+#define ECHO_PIN 10
+#define BUZZER_PIN 8
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);  // อาจเปลี่ยนเป็น 0x3F ตามจอ
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+
+  lcd.init();             
+  lcd.backlight();        
+  lcd.setCursor(0, 0);
+  lcd.print(" Distance System ");
+  delay(2000);
+  lcd.clear();
+}
+
+void loop() {
+  long duration;
+  float distance;
+
+  // ส่งคลื่นเสียง
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  // วัดเวลา แล้วคำนวณระยะทาง
+  duration = pulseIn(ECHO_PIN, HIGH);
+  distance = duration * 0.034 / 2;
+
+  // แสดงผลบน LCD
+  lcd.setCursor(0, 0);
+  lcd.print("Distance between");
+  lcd.setCursor(0, 1);
+  lcd.print("Car & Object: ");
+  lcd.print(distance, 1);
+  lcd.print("cm ");
+
+  // เสียงเตือนแบบไดนามิก
+  if (distance < 3) {
+    tone(BUZZER_PIN, 2000);  // ใกล้มาก เสียงสูง
+  } else if (distance < 7) {
+    tone(BUZZER_PIN, 1000);  // ใกล้กลาง
+  } else if (distance < 12) {
+    tone(BUZZER_PIN, 500);   // ใกล้ไกล
+  } else {
+    noTone(BUZZER_PIN);      // ปลอดภัย
+  }
+
+  delay(300);
+}
